@@ -7,6 +7,11 @@ Parameters:
     Type: String
     Default: v23.0
     Description: WhatsApp Cloud API (Graph) version shown on Meta's API Setup page
+  MessagingProvider:
+    Type: String
+    Default: twilio
+    AllowedValues: [twilio, meta]
+    Description: twilio = Twilio WhatsApp sandbox (demo); meta = WhatsApp Cloud API (needs business verification)
 
 Globals:
   Function:
@@ -20,6 +25,7 @@ Globals:
         INBOX_TABLE: !Ref InboxTable
         SSM_PREFIX: /paala/whatsapp
         GRAPH_API_VERSION: !Ref GraphApiVersion
+        MESSAGING_PROVIDER: !Ref MessagingProvider
 
 Resources:
   # ---------- Storage ----------
@@ -124,7 +130,9 @@ Resources:
 
 Outputs:
   WebhookUrl:
-    Description: Paste this into Meta App > WhatsApp > Configuration > Callback URL
+    Description: >-
+      Twilio: paste into Sandbox settings as both "When a message comes in" and "Status callback URL" (POST).
+      Meta: paste into Meta App > WhatsApp > Configuration > Callback URL.
     Value: !Sub "https://${ServerlessHttpApi}.execute-api.${AWS::Region}.amazonaws.com/webhook"
   NotifyFunctionName:
     Value: !Ref NotifyFunction

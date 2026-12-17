@@ -1,4 +1,5 @@
-// WhatsApp webhook: Meta's verification handshake (GET) and signed event delivery (POST).
+// WhatsApp webhook: Meta's verification handshake (GET) and signed event delivery (POST),
+// plus Twilio sandbox deliveries (form-encoded POST signed with X-Twilio-Signature).
 import { createHmac, timingSafeEqual } from "node:crypto";
 import { SSMClient, GetParameterCommand } from "@aws-sdk/client-ssm";
 import { DynamoDBClient, ConditionalCheckFailedException } from "@aws-sdk/client-dynamodb";
@@ -28,7 +29,28 @@ export function validSignature(rawBody: Buffer, header: string | undefined, appS
   return given.length === expected.length && timingSafeEqual(given, expected);
 }
 
-/** Store an event once; returns false if Meta already delivered it (duplicate). */
+/** Twilio signs the full request URL plus the POST params sorted by name: base64(HMAC-SHA1(authToken)). */
+export function validTwilioSignature(
+  url: string, params: URLSearchParams, header: string | undefined, authToken: string,
+): boolean {
+  if (!header) return false;
+  const sorted = [...params].sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0));
+  const signed = url + sorted.map(([k, v]) => k + v).join("");
+  const expected = Buffer.from(createHmac("sha1", authToken).update(signed).digest("base64"));
+  const given = Buffer.from(header);
+  return given.length === expected.length && timingSafeEqual(given, expected);
+}
+
+/** The URL Twilio called; it must match the one pasted into the Twilio console exactly. */
+function requestUrl(event: APIGatewayProxyEventV2): string {
+  const qs = event.rawQueryString ? `?${event.rawQueryString}` : "";
+  return `https://${event.requestContext.domainName}${event.rawPath}${qs}`;
+}
+
+/** "whatsapp:+919876543210" -> "919876543210", the same shape Meta sends and the Farmers table stores. */
+const bareNumber = (addr: string | null) => addr?.replace(/^whatsapp:/, "").replace(/^\+/, "") ?? null;
+
+/** Store an event once; returns false if the provider already delivered it (duplicate). */
 async function recordOnce(eventKey: string, payload: Record<string, unknown>): Promise<boolean> {
   try {
     await ddb.send(new PutCommand({
@@ -43,6 +65,40 @@ async function recordOnce(eventKey: string, payload: Record<string, unknown>): P
   }
 }
 
+async function handleTwilio(event: APIGatewayProxyEventV2, raw: Buffer): Promise<APIGatewayProxyResultV2> {
+  const p = new URLSearchParams(raw.toString("utf8"));
+  const signature = event.headers["x-twilio-signature"];
+  if (!validTwilioSignature(requestUrl(event), p, signature, await param("twilio-auth-token"))) {
+    console.warn("rejected twilio webhook: bad signature");
+    return { statusCode: 401, body: "bad signature" };
+  }
+
+  const sid = p.get("MessageSid") ?? p.get("SmsSid") ?? "";
+  const receivedAt = new Date().toISOString();
+  if (p.has("Body") || p.get("SmsStatus") === "received") {
+    // Inbound farmer message: replies "1"/"2", or a location pin during onboarding.
+    const lat = p.get("Latitude");
+    const lon = p.get("Longitude");
+    const fresh = await recordOnce(`msg#${sid}`, {
+      kind: "message", from: p.get("WaId") ?? bareNumber(p.get("From")),
+      type: p.get("MessageType") ?? (lat ? "location" : "text"), text: p.get("Body") || null,
+      location: lat && lon ? { latitude: Number(lat), longitude: Number(lon) } : null, receivedAt,
+    });
+    console.log(fresh ? "message" : "duplicate message", sid);
+  } else {
+    // Status callback for a message we sent: queued -> sent -> delivered -> read (or failed/undelivered).
+    const status = p.get("MessageStatus") ?? p.get("SmsStatus") ?? "unknown";
+    const code = p.get("ErrorCode");
+    const fresh = await recordOnce(`status#${sid}#${status}`, {
+      kind: "status", messageId: sid, status, recipient: bareNumber(p.get("To")),
+      errors: code ? [{ code, message: p.get("ErrorMessage") }] : null, receivedAt,
+    });
+    console.log(fresh ? "status" : "duplicate status", sid, status);
+  }
+  // Empty TwiML: acknowledge without sending an automatic reply.
+  return { statusCode: 200, headers: { "content-type": "text/xml" }, body: "<Response/>" };
+}
+
 export async function handler(event: APIGatewayProxyEventV2): Promise<APIGatewayProxyResultV2> {
   if (event.requestContext.http.method === "GET") {
     const q = event.queryStringParameters ?? {};
@@ -53,6 +109,8 @@ export async function handler(event: APIGatewayProxyEventV2): Promise<APIGateway
   }
 
   const raw = Buffer.from(event.body ?? "", event.isBase64Encoded ? "base64" : "utf8");
+  if (event.headers["x-twilio-signature"]) return handleTwilio(event, raw);
+
   if (!validSignature(raw, event.headers["x-hub-signature-256"], await param("app-secret"))) {
     console.warn("rejected webhook: bad signature");
     return { statusCode: 401, body: "bad signature" };
