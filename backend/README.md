@@ -17,7 +17,7 @@ Day-1 goal (Gate 1, 21:00): an AWS-sent, forecast-based WhatsApp message reaches
 
 Twilio WhatsApp sandbox setup:
 
-1. In the Twilio Console, open Messaging → Try it out → Send a WhatsApp message. From each demo phone, send the `join <code>` message shown there to the sandbox number.
+1. In the Twilio Console, open Messaging → Overview → Try WhatsApp. From the demo phone, send the `join <code>` message shown there to the sandbox number. On a free trial, the sandbox number is specific to the account, the phone must be a verified tester, and only one recipient can be active at a time.
 2. Test from a laptop, no AWS needed: `python scripts/send_test_whatsapp.py`.
 3. Store settings in Parameter Store: `python scripts/configure_whatsapp.py twilio`.
 4. After `sam deploy`, paste the `WebhookUrl` output into the sandbox settings as both "When a message comes in" and "Status callback URL" (POST). The webhook checks Twilio's signature against this exact URL.

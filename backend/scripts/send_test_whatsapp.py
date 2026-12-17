@@ -20,7 +20,8 @@ def main():
     whatsapp._cache.update({  # same keys the Lambda reads from Parameter Store
         "twilio-account-sid": input("Account SID (AC...): ").strip(),
         "twilio-auth-token": getpass("Auth token (hidden): ").strip(),
-        "twilio-from": input("Sandbox number [+14155238886]: ").strip() or "+14155238886",
+        # Trial accounts get their own sandbox number; copy it from Console > Messaging > Try WhatsApp.
+        "twilio-from": input("Sandbox number shown in Twilio, e.g. +17372508034: ").strip().replace(" ", ""),
     })
     to = input("Receiving WhatsApp number, e.g. 91XXXXXXXXXX: ").strip()
     sid = whatsapp.send_text(to, "Paala test: पाला अलर्ट काम कर रहा है ✅")
