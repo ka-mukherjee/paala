@@ -1,0 +1,19 @@
+{
+  "farmers": [
+    {
+      "farmerId": "demo-01",
+      "phone": "91XXXXXXXXXX",
+      "fields": [
+        {
+          "fieldId": "f_0001",
+          "lat": 29.58,
+          "lon": 74.32,
+          "crop": "mustard",
+          "sowingDate": "2026-10-25",
+          "canIrrigate": true,
+          "costRatio": 0.3
+        }
+      ]
+    }
+  ]
+}
