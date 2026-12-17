@@ -1,0 +1,130 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Transform: AWS::Serverless-2016-10-31
+Description: Paala - evening frost call for one field (Winter Hacks 2026)
+
+Parameters:
+  GraphApiVersion:
+    Type: String
+    Default: v23.0
+    Description: WhatsApp Cloud API (Graph) version shown on Meta's API Setup page
+
+Globals:
+  Function:
+    Timeout: 60
+    MemorySize: 256
+    Environment:
+      Variables:
+        FARMERS_TABLE: !Ref FarmersTable
+        FIELDS_TABLE: !Ref FieldsTable
+        DECISIONS_TABLE: !Ref DecisionsTable
+        INBOX_TABLE: !Ref InboxTable
+        SSM_PREFIX: /paala/whatsapp
+        GRAPH_API_VERSION: !Ref GraphApiVersion
+
+Resources:
+  # ---------- Storage ----------
+  FarmersTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: !Sub "${AWS::StackName}-farmers"
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - { AttributeName: farmerId, AttributeType: S }
+      KeySchema:
+        - { AttributeName: farmerId, KeyType: HASH }
+
+  FieldsTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: !Sub "${AWS::StackName}-fields"
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - { AttributeName: farmerId, AttributeType: S }
+        - { AttributeName: fieldId, AttributeType: S }
+        - { AttributeName: cellId, AttributeType: S }
+      KeySchema:
+        - { AttributeName: farmerId, KeyType: HASH }
+        - { AttributeName: fieldId, KeyType: RANGE }
+      GlobalSecondaryIndexes:
+        - IndexName: byCell
+          KeySchema:
+            - { AttributeName: cellId, KeyType: HASH }
+          Projection: { ProjectionType: ALL }
+
+  DecisionsTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: !Sub "${AWS::StackName}-decisions"
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - { AttributeName: fieldId, AttributeType: S }
+        - { AttributeName: nightDate, AttributeType: S }
+      KeySchema:
+        - { AttributeName: fieldId, KeyType: HASH }
+        - { AttributeName: nightDate, KeyType: RANGE }
+      GlobalSecondaryIndexes:
+        - IndexName: byNight
+          KeySchema:
+            - { AttributeName: nightDate, KeyType: HASH }
+          Projection: { ProjectionType: ALL }
+
+  # Raw inbound WhatsApp events, keyed for de-duplication (Meta can deliver twice)
+  InboxTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: !Sub "${AWS::StackName}-inbox"
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - { AttributeName: eventKey, AttributeType: S }
+      KeySchema:
+        - { AttributeName: eventKey, KeyType: HASH }
+      TimeToLiveSpecification:
+        AttributeName: expiresAt
+        Enabled: true
+
+  # ---------- Compute ----------
+  NotifyFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      FunctionName: !Sub "${AWS::StackName}-notify"
+      Runtime: python3.13
+      Handler: app.handler
+      CodeUri: src/notify/
+      Policies:
+        - DynamoDBReadPolicy: { TableName: !Ref FarmersTable }
+        - DynamoDBReadPolicy: { TableName: !Ref FieldsTable }
+        - DynamoDBCrudPolicy: { TableName: !Ref DecisionsTable }
+        - SSMParameterReadPolicy: { ParameterName: paala/whatsapp/* }
+
+  WebhookFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      FunctionName: !Sub "${AWS::StackName}-webhook"
+      Runtime: nodejs22.x
+      Handler: index.handler
+      CodeUri: src/webhook/
+      Policies:
+        - DynamoDBCrudPolicy: { TableName: !Ref InboxTable }
+        - SSMParameterReadPolicy: { ParameterName: paala/whatsapp/* }
+      Events:
+        Verify:
+          Type: HttpApi
+          Properties: { Path: /webhook, Method: GET }
+        Receive:
+          Type: HttpApi
+          Properties: { Path: /webhook, Method: POST }
+    Metadata:
+      BuildMethod: esbuild
+      BuildProperties:
+        Target: es2022
+        Format: esm
+        OutExtension: [.js=.mjs]
+        EntryPoints: [index.ts]
+        External: ["@aws-sdk/*"]
+
+Outputs:
+  WebhookUrl:
+    Description: Paste this into Meta App > WhatsApp > Configuration > Callback URL
+    Value: !Sub "https://${ServerlessHttpApi}.execute-api.${AWS::Region}.amazonaws.com/webhook"
+  NotifyFunctionName:
+    Value: !Ref NotifyFunction
