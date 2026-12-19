@@ -6,6 +6,12 @@ Before sunset, Paala tells a rabi farmer whether their field needs a light eveni
 
 Built for **Winter Hacks 2026: Deploy Or Die** (Dec 17–20, 2026). All work in this repo was started after the event opened at 8 AM IST, Dec 17.
 
+## What's live
+
+- **Dashboard:** https://main.d15towl6v6i279.amplifyapp.com (AWS Amplify, Mumbai). The **Live** view shows tonight's decisions from the deployed API.
+- **Backend:** the SAM stack `paala-dev` runs in Mumbai (ap-south-1). Every day at 2:30 PM IST it fetches the 51-member ECMWF forecast and decides for each field; the 5 PM re-check and 7:30 AM morning run follow.
+- **Not live: WhatsApp delivery.** Our Twilio trial's WhatsApp sandbox only sends pre-approved templates, and trial accounts can't create them (Twilio errors 21654 and 20003); the Meta WhatsApp API needs business verification we couldn't finish in time. Paala still makes and stores every decision with the exact Hindi message it would send, and the dashboard shows it. Sending needs a paid Twilio account or a verified Meta business, with no code change (`MessagingProvider=twilio|meta`).
+
 ## The problem
 
 Ground frost at flowering and pod filling damages mustard, potato and gram across Rajasthan, Punjab and Haryana nearly every winter. The cheap defence is a light irrigation before dusk: wet soil holds heat and keeps the leaves a degree or two warmer. But it costs water, diesel or electricity, and a night's labour.
@@ -140,6 +146,8 @@ Deliberately not used:
   This re-runs the backtest and rewrites the calibration the Lambda ships with.
 
 ## Demo (3 minutes)
+
+Steps 2 and 3 need WhatsApp delivery, which isn't live on our accounts (see [What's live](#whats-live)). Without it, show the Hindi message and voice note from the "Why this decision" panel and `voice_sample.py`, and the Lambda's live decision in the dashboard.
 
 1. **The problem** (20 s): a frost night at flowering, and the irrigation decision a farmer makes at dusk.
 2. **Sign-up on a phone** (40 s): pin → `1` mustard → `60` days → `1` can irrigate. Paala confirms the field and promises silence on safe nights.
