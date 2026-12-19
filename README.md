@@ -42,6 +42,28 @@ At C/L = 0.3, against the obvious rule "alert when the forecast minimum is below
 
   That's why the 7:30 AM farmer question exists. Details in [`science/`](science/).
 
+## Screenshots
+
+**Replay of 15 Dec 2024:** the red Rawatsar field is selected, and "Why this decision" walks through its alert step by step.
+
+![Dashboard replaying 15 Dec 2024: risk map, the selected Rawatsar field and its decision chain](docs/screenshots/replay.png)
+
+**Does it work?** The backtest: value against the raw-forecast rule, and whether the percentages are honest.
+
+![Backtest page with the economic-value curve, reliability diagram and results by danger temperature](docs/screenshots/backtest.png)
+
+**Join:** the QR code opens WhatsApp with the sandbox join message typed; the sign-up questions are shown in Hindi and English.
+
+![Join page with the WhatsApp QR code and the five sign-up steps](docs/screenshots/join.png)
+
+**On a phone (375 px):** the same night, with the alert log as cards further down.
+
+![The replay night on a 375 px phone screen](docs/screenshots/phone.png)
+
+**In Hindi:** the same night with the language switch on हिंदी.
+
+![The replay night with the dashboard in Hindi](docs/screenshots/hindi.png)
+
 ## How it works
 
 ```mermaid
@@ -150,3 +172,5 @@ Deliberately not used:
 ## Who built what
 
 _Filled in with links to each person's PRs before submission._
+
+- Chandan Kumar ([@chandankr205](https://github.com/chandankr205)): Join page with WhatsApp QR code, phone layout, Hindi / English switch, screenshots (built with Claude Code).
