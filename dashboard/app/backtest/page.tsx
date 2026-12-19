@@ -87,6 +87,13 @@ export default async function BacktestPage() {
           <h2 className="font-semibold text-slate-900 dark:text-slate-100">{d.method}</h2>
           <p>{d.methodText(b.model, b.lead, b.truth, b.calibration.a, b.calibration.b, b.calibration.sigma)}</p>
           <p>{d.biasText(`${b.temperature.rawBias > 0 ? "+" : ""}${b.temperature.rawBias}`, b.temperature.rawMae)}</p>
+          <h2 className="pt-2 font-semibold text-slate-900 dark:text-slate-100">{d.robustness}</h2>
+          <p>
+            {d.robustnessText}{" "}
+            <a className="underline" href="https://github.com/ka-mukherjee/paala/blob/main/science/output/robustness.md">
+              {d.robustnessLink}
+            </a>
+          </p>
           <h2 className="pt-2 font-semibold text-slate-900 dark:text-slate-100">{d.limits}</h2>
           <p>{d.limitsText(b.period.frostNights)}</p>
         </section>
