@@ -1,0 +1,65 @@
+"use client";
+
+import dynamic from "next/dynamic";
+import { useState } from "react";
+import type { Calibration, FieldDecision } from "@/lib/types";
+import { AlertLog } from "./AlertLog";
+import { riskLevel } from "./RiskBadge";
+import { WhyPanel } from "./WhyPanel";
+
+// MapLibre needs the browser (WebGL), so the map renders client-side only.
+const FieldMap = dynamic(() => import("./FieldMap"), {
+  ssr: false,
+  loading: () => <div className="h-[420px] animate-pulse rounded-lg bg-slate-100 dark:bg-slate-800" />,
+});
+
+type Props = { fields: FieldDecision[]; cal: Calibration; pairs: number; live: boolean };
+
+export function Dashboard({ fields, cal, pairs, live }: Props) {
+  const [selected, setSelected] = useState<string | null>(fields[0]?.fieldId ?? null);
+  const current = fields.find((f) => f.fieldId === selected) ?? null;
+  const alerts = fields.filter((f) => f.action === "ALERT" || f.action === "UPDATE");
+  const watch = fields.filter((f) => riskLevel(f) === "watch").length;
+  const delivered = alerts.filter((f) => f.delivery === "delivered" || f.delivery === "read").length;
+  const replied = alerts.filter((f) => f.reply).length;
+
+  const stats = [
+    { label: "Fields scored", value: String(fields.length) },
+    { label: live ? "Alerts sent" : "Alerts (would send)", value: String(alerts.length) },
+    { label: "On watch for 5 PM", value: String(watch) },
+    live
+      ? { label: "Delivered · replied", value: `${delivered} · ${replied}` }
+      : { label: "Coldest forecast", value: fields.length ? `${Math.min(...fields.map((f) => f.tminForecast)).toFixed(1)} °C` : "—" },
+  ];
+
+  if (!fields.length) {
+    return <p className="rounded-lg border border-slate-200 p-6 text-slate-600 dark:border-slate-700">No decisions for this night yet. The 2:30 PM run writes them.</p>;
+  }
+
+  return (
+    <div className="space-y-6">
+      <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+        {stats.map((s) => (
+          <div key={s.label} className="rounded-lg border border-slate-200 bg-white p-4 dark:border-slate-700 dark:bg-slate-900">
+            <div className="text-xs uppercase tracking-wide text-slate-500">{s.label}</div>
+            <div className="mt-1 text-2xl font-semibold tabular-nums">{s.value}</div>
+          </div>
+        ))}
+      </div>
+      <div className="grid gap-6 lg:grid-cols-5">
+        <section className="lg:col-span-3">
+          <h2 className="mb-2 font-semibold">Risk map</h2>
+          <FieldMap fields={fields} selected={selected} onSelect={setSelected} />
+        </section>
+        <section className="rounded-lg border border-slate-200 bg-white p-4 lg:col-span-2 dark:border-slate-700 dark:bg-slate-900">
+          <h2 className="mb-3 font-semibold">Why this decision</h2>
+          <WhyPanel d={current} cal={cal} pairs={pairs} />
+        </section>
+      </div>
+      <section className="rounded-lg border border-slate-200 bg-white p-4 dark:border-slate-700 dark:bg-slate-900">
+        <h2 className="mb-2 font-semibold">Alert log</h2>
+        <AlertLog fields={fields} selected={selected} onSelect={setSelected} />
+      </section>
+    </div>
+  );
+}

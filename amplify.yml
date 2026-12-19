@@ -1,0 +1,22 @@
+# AWS Amplify Hosting: builds the Next.js dashboard (SSR) from the dashboard/ folder.
+# In the Amplify console set the environment variables from dashboard/.env.example
+# (NEXT_PUBLIC_API_URL = the stack's ApiUrl output, NEXT_PUBLIC_LOCATION_KEY = the map key value).
+version: 1
+applications:
+  - appRoot: dashboard
+    frontend:
+      phases:
+        preBuild:
+          commands:
+            - npm ci
+        build:
+          commands:
+            - npm run build
+      artifacts:
+        baseDirectory: .next
+        files:
+          - "**/*"
+      cache:
+        paths:
+          - node_modules/**/*
+          - .next/cache/**/*
