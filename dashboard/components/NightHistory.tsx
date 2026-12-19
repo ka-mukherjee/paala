@@ -1,17 +1,19 @@
 import Link from "next/link";
+import { t, type Lang } from "@/lib/i18n";
 import type { NightSummary } from "@/lib/types";
 
 /** Last two weeks at a glance (live backend only): how many alerts, and what farmers told us back. */
-export function NightHistory({ nights }: { nights: NightSummary[] }) {
+export function NightHistory({ nights, lang }: { nights: NightSummary[]; lang: Lang }) {
   if (!nights.length) return null;
+  const d = t(lang).history;
   return (
     <section className="rounded-lg border border-slate-200 bg-white p-4 dark:border-slate-700 dark:bg-slate-900">
-      <h2 className="mb-2 font-semibold">Last {nights.length} nights</h2>
+      <h2 className="mb-2 font-semibold">{d.title(nights.length)}</h2>
       <div className="overflow-x-auto">
         <table className="w-full text-left text-sm">
           <thead className="text-xs uppercase text-slate-500">
             <tr className="border-b border-slate-200 dark:border-slate-700">
-              {["Night", "Fields", "Alerts", "All-clear", "Delivered", "Irrigated", "Couldn't", "Frost seen", "No frost"].map((h) => (
+              {d.headers.map((h) => (
                 <th key={h} className="py-2 pr-3 font-medium">{h}</th>
               ))}
             </tr>

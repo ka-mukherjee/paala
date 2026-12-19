@@ -1,3 +1,4 @@
+import { t, type Lang } from "@/lib/i18n";
 import type { FieldDecision } from "@/lib/types";
 
 export type RiskLevel = "high" | "watch" | "low";
@@ -26,12 +27,13 @@ export const RISK_STYLE: Record<RiskLevel, { label: string; badge: string; dot: 
   low: { label: "Low", badge: "bg-emerald-100 text-emerald-900 dark:bg-emerald-950 dark:text-emerald-200", dot: "#0aac23", icon: "▼" },
 };
 
-export function RiskBadge({ d }: { d: Pick<FieldDecision, "pFrost" | "costRatio" | "action"> }) {
-  const s = RISK_STYLE[riskLevel(d)];
+export function RiskBadge({ d, lang = "en" }: { d: Pick<FieldDecision, "pFrost" | "costRatio" | "action">; lang?: Lang }) {
+  const level = riskLevel(d);
+  const s = RISK_STYLE[level];
   return (
     <span className={`inline-flex items-center gap-1 rounded px-2 py-0.5 text-xs font-medium ${s.badge}`}>
       <span aria-hidden>{s.icon}</span>
-      {s.label}
+      {t(lang).risk[level]}
     </span>
   );
 }

@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef } from "react";
 import maplibregl, { type GeoJSONSource, type Map as MapLibreMap } from "maplibre-gl";
+import { t, type Lang } from "@/lib/i18n";
 import type { FieldDecision } from "@/lib/types";
 import { RISK_STYLE, riskLevel, type RiskLevel } from "./RiskBadge";
 
@@ -12,9 +13,10 @@ const STYLE_URL = KEY
   ? `https://maps.geo.${REGION}.amazonaws.com/v2/styles/Monochrome/descriptor?key=${KEY}&color-scheme=Light`
   : "https://tiles.openfreemap.org/styles/positron";
 
-type Props = { fields: FieldDecision[]; selected: string | null; onSelect: (id: string) => void };
+type Props = { fields: FieldDecision[]; selected: string | null; onSelect: (id: string) => void; lang: Lang };
 
-export default function FieldMap({ fields, selected, onSelect }: Props) {
+export default function FieldMap({ fields, selected, onSelect, lang }: Props) {
+  const d = t(lang);
   const box = useRef<HTMLDivElement>(null);
   const map = useRef<MapLibreMap | null>(null);
   const select = useRef(onSelect);
@@ -30,11 +32,11 @@ export default function FieldMap({ fields, selected, onSelect }: Props) {
         geometry: { type: "Point", coordinates: [f.lon!, f.lat!] },
         properties: {
           fieldId: f.fieldId, color: RISK_STYLE[level].dot, rank: { high: 2, watch: 1, low: 0 }[level],
-          label: `${f.village} · ${f.crop} · ${Math.round(f.pFrost * 100)}% · ${RISK_STYLE[level].label}`,
+          label: `${f.village} · ${d.crop(f.crop)} · ${Math.round(f.pFrost * 100)}% · ${d.risk[level]}`,
         },
       };
     }),
-  }), [located]);
+  }), [located, d]);
 
   useEffect(() => {
     if (!box.current || map.current) return;
@@ -98,13 +100,13 @@ export default function FieldMap({ fields, selected, onSelect }: Props) {
 
   return (
     <div className="relative h-[300px] overflow-hidden rounded-lg border border-slate-200 md:h-[420px] dark:border-slate-700">
-      <div ref={box} className="h-full w-full" aria-label="Map of fields coloured by frost risk" role="region" />
+      <div ref={box} className="h-full w-full" aria-label={d.map.aria} role="region" />
       {/* Top-left on phones, where the attribution bar spans the bottom edge. */}
       <div className="absolute left-2 top-2 rounded-md bg-white/95 px-3 py-2 text-xs text-slate-700 shadow-sm md:bottom-2 md:top-auto">
         {(["high", "watch", "low"] as RiskLevel[]).map((l) => (
           <div key={l} className="flex items-center gap-2">
             <span className="inline-block h-3 w-3 rounded-full ring-2 ring-white" style={{ background: RISK_STYLE[l].dot }} />
-            <span>{RISK_STYLE[l].label}</span>
+            <span>{d.risk[l]}</span>
             <span className="ml-auto pl-3 tabular-nums text-slate-500">{counts[l]}</span>
           </div>
         ))}

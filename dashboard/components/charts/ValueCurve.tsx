@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { t, type Lang } from "@/lib/i18n";
 
 type Point = { costRatio: number; paala: number; baseline: number };
 
@@ -10,13 +11,15 @@ const W_MAX = 540, W_MIN = 280, H = 280, M = { l: 40, r: 64, t: 16, b: 40 };
 const Y_MIN = -1, Y_MAX = 0.6;
 const y = (v: number) => M.t + ((Y_MAX - Math.max(Y_MIN, v)) / (Y_MAX - Y_MIN)) * (H - M.t - M.b);
 
-const SERIES = [
-  { key: "paala" as const, name: "Paala (calibrated + cost-loss)", color: "var(--series-1)" },
-  { key: "baseline" as const, name: "Raw forecast min < 4 °C", color: "var(--series-2)" },
-];
 
 /** Economic value vs the farmer's cost ratio: two series, one axis, crosshair + tooltip on hover. */
-export function ValueCurve({ points, marked }: { points: Point[]; marked: number }) {
+export function ValueCurve({ points, marked, lang }: { points: Point[]; marked: number; lang: Lang }) {
+  const C = t(lang).charts;
+  const V = C.value;
+  const SERIES = [
+    { key: "paala" as const, name: V.paalaSeries, end: C.paala, color: "var(--series-1)" },
+    { key: "baseline" as const, name: V.rawSeries, end: C.rawRule, color: "var(--series-2)" },
+  ];
   const [hover, setHover] = useState<Point | null>(null);
   const [W, setW] = useState(W_MAX);
   const frame = useRef<HTMLDivElement>(null);
@@ -49,7 +52,7 @@ export function ValueCurve({ points, marked }: { points: Point[]; marked: number
       </div>
       <div className="relative" ref={frame}>
         <svg viewBox={`0 0 ${W} ${H}`} className="w-full max-w-[640px]" role="img"
-          aria-label="Economic value of Paala and of the raw-forecast rule across cost ratios">
+          aria-label={V.aria}>
           {[-1, -0.5, 0, 0.5].map((t) => (
             <g key={t}>
               <line x1={M.l} x2={W - M.r} y1={y(t)} y2={y(t)} stroke={t === 0 ? "var(--chart-axis)" : "var(--chart-grid)"} />
@@ -60,17 +63,17 @@ export function ValueCurve({ points, marked }: { points: Point[]; marked: number
             <text key={t} x={x(t)} y={H - M.b + 16} textAnchor="middle" fontSize="11" fill="var(--chart-ink-2)">{t}</text>
           ))}
           <text x={(M.l + W - M.r) / 2} y={H - 4} textAnchor="middle" fontSize="11" fill="var(--chart-ink-2)">
-            Cost ratio C/L (protection cost ÷ crop loss)
+            {V.xTitle}
           </text>
           <line x1={x(marked)} x2={x(marked)} y1={M.t} y2={H - M.b} stroke="var(--chart-axis)" strokeDasharray="4 4" />
-          <text x={x(marked) + 4} y={M.t + 10} fontSize="11" fill="var(--chart-ink-2)">default {marked}</text>
+          <text x={x(marked) + 4} y={M.t + 10} fontSize="11" fill="var(--chart-ink-2)">{V.marked(marked)}</text>
           {SERIES.map((s) => (
             <path key={s.key} d={path(points, s.key)} fill="none" stroke={s.color} strokeWidth="2" strokeLinejoin="round" />
           ))}
           {/* Direct labels at the line ends (they sit far apart). */}
           {SERIES.map((s) => (
             <text key={s.key} x={x(last.costRatio) + 6} y={y(last[s.key]) + 4} fontSize="11" fill="var(--chart-ink)">
-              {s.key === "paala" ? "Paala" : "Raw rule"}
+              {s.end}
             </text>
           ))}
           {hover && (
@@ -88,18 +91,18 @@ export function ValueCurve({ points, marked }: { points: Point[]; marked: number
         {hover && (
           <div className="pointer-events-none absolute right-2 top-2 rounded border border-slate-200 bg-white px-3 py-2 text-xs shadow-sm dark:border-slate-700 dark:bg-slate-900">
             <div className="font-medium">C/L = {hover.costRatio}</div>
-            <div>Paala: {hover.paala.toFixed(2)}</div>
-            <div>Raw rule: {hover.baseline < Y_MIN ? `${hover.baseline.toFixed(2)} (off scale)` : hover.baseline.toFixed(2)}</div>
+            <div>{C.paala}: {hover.paala.toFixed(2)}</div>
+            <div>{C.rawRule}: {hover.baseline < Y_MIN ? `${hover.baseline.toFixed(2)} (${V.offScale})` : hover.baseline.toFixed(2)}</div>
           </div>
         )}
       </div>
       <figcaption className="text-xs text-slate-500">
-        1 = as valuable as a perfect forecast; 0 = no better than always or never protecting. Values below −1 are clipped.
+        {V.caption}
       </figcaption>
       <details className="text-xs">
-        <summary className="cursor-pointer text-slate-500">Table view</summary>
+        <summary className="cursor-pointer text-slate-500">{C.tableView}</summary>
         <table className="mt-2 tabular-nums">
-          <thead><tr><th className="pr-4 text-left">C/L</th><th className="pr-4 text-left">Paala</th><th className="text-left">Raw rule</th></tr></thead>
+          <thead><tr><th className="pr-4 text-left">C/L</th><th className="pr-4 text-left">{C.paala}</th><th className="text-left">{C.rawRule}</th></tr></thead>
           <tbody>{points.map((p) => (
             <tr key={p.costRatio}><td className="pr-4">{p.costRatio}</td><td className="pr-4">{p.paala}</td><td>{p.baseline}</td></tr>
           ))}</tbody>
