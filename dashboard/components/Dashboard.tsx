@@ -1,7 +1,7 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import type { Calibration, FieldDecision } from "@/lib/types";
 import { AlertLog } from "./AlertLog";
 import { riskLevel } from "./RiskBadge";
@@ -10,7 +10,7 @@ import { WhyPanel } from "./WhyPanel";
 // MapLibre needs the browser (WebGL), so the map renders client-side only.
 const FieldMap = dynamic(() => import("./FieldMap"), {
   ssr: false,
-  loading: () => <div className="h-[420px] animate-pulse rounded-lg bg-slate-100 dark:bg-slate-800" />,
+  loading: () => <div className="h-[300px] animate-pulse rounded-lg bg-slate-100 md:h-[420px] dark:bg-slate-800" />,
 });
 
 type Props = { fields: FieldDecision[]; cal: Calibration; pairs: number; live: boolean };
@@ -18,6 +18,12 @@ type Props = { fields: FieldDecision[]; cal: Calibration; pairs: number; live: b
 export function Dashboard({ fields, cal, pairs, live }: Props) {
   const [selected, setSelected] = useState<string | null>(fields[0]?.fieldId ?? null);
   const current = fields.find((f) => f.fieldId === selected) ?? null;
+  const why = useRef<HTMLElement>(null);
+  // On phones the Why panel sits far above the log, so picking a card there scrolls up to it.
+  const pickFromLog = (id: string) => {
+    setSelected(id);
+    if (window.matchMedia("(max-width: 767px)").matches) why.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+  };
   const alerts = fields.filter((f) => f.action === "ALERT" || f.action === "UPDATE");
   const watch = fields.filter((f) => riskLevel(f) === "watch").length;
   const delivered = alerts.filter((f) => f.delivery === "delivered" || f.delivery === "read").length;
@@ -51,14 +57,14 @@ export function Dashboard({ fields, cal, pairs, live }: Props) {
           <h2 className="mb-2 font-semibold">Risk map</h2>
           <FieldMap fields={fields} selected={selected} onSelect={setSelected} />
         </section>
-        <section className="rounded-lg border border-slate-200 bg-white p-4 lg:col-span-2 dark:border-slate-700 dark:bg-slate-900">
+        <section ref={why} className="scroll-mt-4 rounded-lg border border-slate-200 bg-white p-4 lg:col-span-2 dark:border-slate-700 dark:bg-slate-900">
           <h2 className="mb-3 font-semibold">Why this decision</h2>
           <WhyPanel d={current} cal={cal} pairs={pairs} />
         </section>
       </div>
       <section className="rounded-lg border border-slate-200 bg-white p-4 dark:border-slate-700 dark:bg-slate-900">
         <h2 className="mb-2 font-semibold">Alert log</h2>
-        <AlertLog fields={fields} selected={selected} onSelect={setSelected} />
+        <AlertLog fields={fields} selected={selected} onSelect={pickFromLog} />
       </section>
     </div>
   );

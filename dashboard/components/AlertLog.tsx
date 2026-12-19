@@ -8,6 +8,10 @@ const ACTION_TEXT: Record<string, string> = {
   ALERT: "Alert", UPDATE: "Late alert (5 PM)", ALL_CLEAR: "All-clear", QUIET: "Silent",
 };
 
+const deliveryText = (f: FieldDecision) => (f.delivery ? `${f.delivery}${f.voice ? " 🔊" : ""}` : null);
+const replyText = (f: FieldDecision) => (f.reply === "1" ? "Irrigated" : f.reply === "2" ? "Couldn't" : null);
+const morningText = (f: FieldDecision) => (f.morningFrost == null ? null : f.morningFrost ? "Frost" : "No frost");
+
 type Props = { fields: FieldDecision[]; selected: string | null; onSelect: (id: string) => void };
 
 /** Every field tonight, riskiest first: what was decided and what happened to the message. */
@@ -20,43 +24,82 @@ export function AlertLog({ fields, selected, onSelect }: Props) {
   const limit = Math.max(8, ordered.filter((f) => rank(f) > 0).length);
   const shown = all ? ordered : ordered.slice(0, limit);
   return (
-    <div className="overflow-x-auto">
-      <table className="w-full text-left text-sm">
-        <thead className="text-xs uppercase text-slate-500">
-          <tr className="border-b border-slate-200 dark:border-slate-700">
-            <th className="py-2 pr-3 font-medium">Field</th>
-            <th className="py-2 pr-3 font-medium">Crop · stage</th>
-            <th className="py-2 pr-3 text-right font-medium">Min °C</th>
-            <th className="py-2 pr-3 text-right font-medium">P(frost)</th>
-            <th className="py-2 pr-3 font-medium">Risk</th>
-            <th className="py-2 pr-3 font-medium">Decision</th>
-            <th className="py-2 pr-3 font-medium">WhatsApp</th>
-            <th className="py-2 pr-3 font-medium">Reply</th>
-            <th className="py-2 font-medium">Morning</th>
-          </tr>
-        </thead>
-        <tbody>
-          {shown.map((f) => (
-            <tr key={f.fieldId} onClick={() => onSelect(f.fieldId)}
-              className={`cursor-pointer border-b border-slate-100 hover:bg-slate-50 dark:border-slate-800 dark:hover:bg-slate-900 ${selected === f.fieldId ? "bg-slate-100 dark:bg-slate-800" : ""}`}>
-              <td className="py-2 pr-3">
-                <button className="text-left" onClick={() => onSelect(f.fieldId)}>
-                  <div className="font-medium">{f.village}</div>
-                  <div className="text-xs text-slate-500">{f.fieldId}</div>
+    <div>
+      {/* Phones: one card per field. */}
+      <ul className="space-y-2 md:hidden">
+        {shown.map((f) => {
+          const after = [
+            ["WhatsApp", deliveryText(f)], ["Reply", replyText(f)], ["Morning", morningText(f)],
+          ].filter((p): p is [string, string] => p[1] != null);
+          return (
+            <li key={f.fieldId} onClick={() => onSelect(f.fieldId)}
+              className={`cursor-pointer rounded-md border p-3 ${selected === f.fieldId
+                ? "border-slate-900 bg-slate-50 dark:border-slate-300 dark:bg-slate-800"
+                : "border-slate-200 dark:border-slate-700"}`}>
+              <div className="flex items-start justify-between gap-3">
+                <button className="text-left" aria-pressed={selected === f.fieldId} onClick={() => onSelect(f.fieldId)}>
+                  <span className="block font-medium">{f.village}</span>
+                  <span className="block text-xs text-slate-500">{f.fieldId}</span>
                 </button>
-              </td>
-              <td className="py-2 pr-3 capitalize">{f.crop} · {f.stage}</td>
-              <td className="py-2 pr-3 text-right tabular-nums">{f.tminForecast.toFixed(1)}</td>
-              <td className="py-2 pr-3 text-right tabular-nums">{Math.round(f.pFrost * 100)}%</td>
-              <td className="py-2 pr-3"><RiskBadge d={f} /></td>
-              <td className="py-2 pr-3">{ACTION_TEXT[f.action] ?? f.action}</td>
-              <td className="py-2 pr-3">{f.delivery ?? "—"}{f.voice ? " 🔊" : ""}</td>
-              <td className="py-2 pr-3">{f.reply === "1" ? "Irrigated" : f.reply === "2" ? "Couldn't" : "—"}</td>
-              <td className="py-2">{f.morningFrost == null ? "—" : f.morningFrost ? "Frost" : "No frost"}</td>
+                <RiskBadge d={f} />
+              </div>
+              <div className="mt-1 text-sm capitalize text-slate-600 dark:text-slate-400">{f.crop} · {f.stage}</div>
+              <dl className="mt-2 grid grid-cols-3 gap-2 text-sm">
+                <div><dt className="text-xs text-slate-500">Min °C</dt><dd className="tabular-nums">{f.tminForecast.toFixed(1)}</dd></div>
+                <div><dt className="text-xs text-slate-500">P(frost)</dt><dd className="tabular-nums">{Math.round(f.pFrost * 100)}%</dd></div>
+                <div><dt className="text-xs text-slate-500">Decision</dt><dd>{ACTION_TEXT[f.action] ?? f.action}</dd></div>
+              </dl>
+              {after.length > 0 && (
+                <dl className="mt-2 flex flex-wrap gap-x-4 gap-y-1 border-t border-slate-100 pt-2 text-xs dark:border-slate-800">
+                  {after.map(([k, v]) => (
+                    <div key={k} className="flex gap-1"><dt className="text-slate-500">{k}:</dt><dd>{v}</dd></div>
+                  ))}
+                </dl>
+              )}
+            </li>
+          );
+        })}
+      </ul>
+
+      {/* md and wider: the full table. */}
+      <div className="hidden overflow-x-auto md:block">
+        <table className="w-full text-left text-sm">
+          <thead className="text-xs uppercase text-slate-500">
+            <tr className="border-b border-slate-200 dark:border-slate-700">
+              <th className="py-2 pr-3 font-medium">Field</th>
+              <th className="py-2 pr-3 font-medium">Crop · stage</th>
+              <th className="py-2 pr-3 text-right font-medium">Min °C</th>
+              <th className="py-2 pr-3 text-right font-medium">P(frost)</th>
+              <th className="py-2 pr-3 font-medium">Risk</th>
+              <th className="py-2 pr-3 font-medium">Decision</th>
+              <th className="py-2 pr-3 font-medium">WhatsApp</th>
+              <th className="py-2 pr-3 font-medium">Reply</th>
+              <th className="py-2 font-medium">Morning</th>
             </tr>
-          ))}
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            {shown.map((f) => (
+              <tr key={f.fieldId} onClick={() => onSelect(f.fieldId)}
+                className={`cursor-pointer border-b border-slate-100 hover:bg-slate-50 dark:border-slate-800 dark:hover:bg-slate-900 ${selected === f.fieldId ? "bg-slate-100 dark:bg-slate-800" : ""}`}>
+                <td className="py-2 pr-3">
+                  <button className="text-left" onClick={() => onSelect(f.fieldId)}>
+                    <div className="font-medium">{f.village}</div>
+                    <div className="text-xs text-slate-500">{f.fieldId}</div>
+                  </button>
+                </td>
+                <td className="py-2 pr-3 capitalize">{f.crop} · {f.stage}</td>
+                <td className="py-2 pr-3 text-right tabular-nums">{f.tminForecast.toFixed(1)}</td>
+                <td className="py-2 pr-3 text-right tabular-nums">{Math.round(f.pFrost * 100)}%</td>
+                <td className="py-2 pr-3"><RiskBadge d={f} /></td>
+                <td className="py-2 pr-3">{ACTION_TEXT[f.action] ?? f.action}</td>
+                <td className="py-2 pr-3">{deliveryText(f) ?? "—"}</td>
+                <td className="py-2 pr-3">{replyText(f) ?? "—"}</td>
+                <td className="py-2">{morningText(f) ?? "—"}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
       {fields.length > limit && (
         <button onClick={() => setAll(!all)} className="mt-3 text-sm text-slate-600 underline dark:text-slate-400">
           {all ? "Show fewer" : `Show all ${fields.length} fields`}

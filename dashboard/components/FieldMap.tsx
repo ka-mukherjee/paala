@@ -97,9 +97,10 @@ export default function FieldMap({ fields, selected, onSelect }: Props) {
     { high: 0, watch: 0, low: 0 });
 
   return (
-    <div className="relative h-[420px] overflow-hidden rounded-lg border border-slate-200 dark:border-slate-700">
+    <div className="relative h-[300px] overflow-hidden rounded-lg border border-slate-200 md:h-[420px] dark:border-slate-700">
       <div ref={box} className="h-full w-full" aria-label="Map of fields coloured by frost risk" role="region" />
-      <div className="absolute bottom-2 left-2 rounded-md bg-white/95 px-3 py-2 text-xs text-slate-700 shadow-sm">
+      {/* Top-left on phones, where the attribution bar spans the bottom edge. */}
+      <div className="absolute left-2 top-2 rounded-md bg-white/95 px-3 py-2 text-xs text-slate-700 shadow-sm md:bottom-2 md:top-auto">
         {(["high", "watch", "low"] as RiskLevel[]).map((l) => (
           <div key={l} className="flex items-center gap-2">
             <span className="inline-block h-3 w-3 rounded-full ring-2 ring-white" style={{ background: RISK_STYLE[l].dot }} />

@@ -15,7 +15,7 @@ export default async function Page({ searchParams }: { searchParams: Search }) {
   const views = (Object.keys(VIEWS) as View[]).filter((v) => v !== "live" || API);
 
   return (
-    <main className="mx-auto max-w-6xl space-y-6 p-6">
+    <main className="mx-auto max-w-6xl space-y-6 p-4 sm:p-6">
       <header className="space-y-3">
         <div>
           <h1 className="text-2xl font-bold">The frost call that comes before sunset</h1>

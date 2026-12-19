@@ -15,7 +15,7 @@ export default function BacktestPage() {
   ];
 
   return (
-    <main className="mx-auto max-w-6xl space-y-8 p-6">
+    <main className="mx-auto max-w-6xl space-y-8 p-4 sm:p-6">
       <header className="space-y-2">
         <h1 className="text-2xl font-bold">Does it work?</h1>
         <p className="max-w-3xl text-slate-600 dark:text-slate-400">

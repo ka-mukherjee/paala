@@ -1,16 +1,14 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 type Point = { costRatio: number; paala: number; baseline: number };
 
 // viewBox close to the rendered width (~540px in its column) so 11px text stays ~11px on screen.
-const W = 540, H = 280, M = { l: 40, r: 64, t: 16, b: 40 };
+// Narrower columns (phones) get a viewBox as wide as the column instead of a shrunken 540.
+const W_MAX = 540, W_MIN = 280, H = 280, M = { l: 40, r: 64, t: 16, b: 40 };
 const Y_MIN = -1, Y_MAX = 0.6;
-const x = (v: number) => M.l + v * (W - M.l - M.r);
 const y = (v: number) => M.t + ((Y_MAX - Math.max(Y_MIN, v)) / (Y_MAX - Y_MIN)) * (H - M.t - M.b);
-const path = (pts: Point[], key: "paala" | "baseline") =>
-  pts.map((p, i) => `${i ? "L" : "M"}${x(p.costRatio).toFixed(1)},${y(p[key]).toFixed(1)}`).join("");
 
 const SERIES = [
   { key: "paala" as const, name: "Paala (calibrated + cost-loss)", color: "var(--series-1)" },
@@ -20,6 +18,17 @@ const SERIES = [
 /** Economic value vs the farmer's cost ratio: two series, one axis, crosshair + tooltip on hover. */
 export function ValueCurve({ points, marked }: { points: Point[]; marked: number }) {
   const [hover, setHover] = useState<Point | null>(null);
+  const [W, setW] = useState(W_MAX);
+  const frame = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!frame.current) return;
+    const ro = new ResizeObserver(([e]) => setW(Math.round(Math.max(W_MIN, Math.min(W_MAX, e.contentRect.width)))));
+    ro.observe(frame.current);
+    return () => ro.disconnect();
+  }, []);
+  const x = (v: number) => M.l + v * (W - M.l - M.r);
+  const path = (pts: Point[], key: "paala" | "baseline") =>
+    pts.map((p, i) => `${i ? "L" : "M"}${x(p.costRatio).toFixed(1)},${y(p[key]).toFixed(1)}`).join("");
 
   function onMove(e: React.MouseEvent<SVGRectElement>) {
     const box = e.currentTarget.getBoundingClientRect(); // the hit rect spans the plot area, C/L 0..1
@@ -38,7 +47,7 @@ export function ValueCurve({ points, marked }: { points: Point[]; marked: number
           </span>
         ))}
       </div>
-      <div className="relative">
+      <div className="relative" ref={frame}>
         <svg viewBox={`0 0 ${W} ${H}`} className="w-full max-w-[640px]" role="img"
           aria-label="Economic value of Paala and of the raw-forecast rule across cost ratios">
           {[-1, -0.5, 0, 0.5].map((t) => (
