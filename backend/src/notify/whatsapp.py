@@ -31,15 +31,12 @@ class SendError(Exception):
     pass
 
 
-def _meta_request(to: str, body: str):
+def _meta_request(to: str, body: str | None, media_url: str | None = None):
     url = (f"https://graph.facebook.com/{os.environ.get('GRAPH_API_VERSION', 'v23.0')}"
            f"/{_param('phone-number-id')}/messages")
-    data = json.dumps({
-        "messaging_product": "whatsapp",
-        "to": to,
-        "type": "text",
-        "text": {"body": body},
-    }).encode()
+    message = ({"type": "audio", "audio": {"link": media_url}} if media_url
+               else {"type": "text", "text": {"body": body}})
+    data = json.dumps({"messaging_product": "whatsapp", "to": to, **message}).encode()
     headers = {"Authorization": f"Bearer {_param('token')}", "Content-Type": "application/json"}
     return url, data, headers, lambda resp: resp["messages"][0]["id"]
 
@@ -54,14 +51,15 @@ def twilio_address(phone: str) -> str:
     return f"whatsapp:+{digits}"
 
 
-def _twilio_request(to: str, body: str):
+def _twilio_request(to: str, body: str | None, media_url: str | None = None):
     sid = _param("twilio-account-sid")
     url = f"https://api.twilio.com/2010-04-01/Accounts/{sid}/Messages.json"
-    data = urllib.parse.urlencode({
-        "From": "whatsapp:" + _param("twilio-from").removeprefix("whatsapp:"),
-        "To": twilio_address(to),
-        "Body": body,
-    }).encode()
+    form = {"From": "whatsapp:" + _param("twilio-from").removeprefix("whatsapp:"), "To": twilio_address(to)}
+    if body:
+        form["Body"] = body
+    if media_url:
+        form["MediaUrl"] = media_url  # Twilio fetches the file itself, so the URL must be public or presigned
+    data = urllib.parse.urlencode(form).encode()
     auth = base64.b64encode(f"{sid}:{_param('twilio-auth-token')}".encode()).decode()
     headers = {"Authorization": f"Basic {auth}", "Content-Type": "application/x-www-form-urlencoded"}
     return url, data, headers, lambda resp: resp["sid"]
@@ -71,11 +69,21 @@ _PROVIDERS = {"meta": _meta_request, "twilio": _twilio_request}
 
 
 def send_text(to: str, body: str, attempts: int = 3) -> str:
-    """Send a text message and return the provider's message id. Retries 429 and 5xx only."""
+    """Send a text message and return the provider's message id."""
+    return _send(to, body, None, attempts)
+
+
+def send_audio(to: str, media_url: str, attempts: int = 3) -> str:
+    """Send an audio file (an mp3 the provider downloads from media_url) and return the message id."""
+    return _send(to, None, media_url, attempts)
+
+
+def _send(to: str, body: str | None, media_url: str | None, attempts: int) -> str:
+    """Shared POST with retries on 429 and 5xx only."""
     provider = os.environ.get("MESSAGING_PROVIDER", "meta")
     if provider not in _PROVIDERS:
         raise SendError(f"unknown MESSAGING_PROVIDER {provider!r}")
-    url, data, headers, message_id = _PROVIDERS[provider](to, body)
+    url, data, headers, message_id = _PROVIDERS[provider](to, body, media_url)
 
     for attempt in range(attempts):
         try:

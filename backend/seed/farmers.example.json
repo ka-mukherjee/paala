@@ -6,6 +6,7 @@
       "fields": [
         {
           "fieldId": "f_0001",
+          "village": "Hanumangarh",
           "lat": 29.58,
           "lon": 74.32,
           "crop": "mustard",
