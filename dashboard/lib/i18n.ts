@@ -165,6 +165,12 @@ const en = {
     methodText: (model: string, lead: string, truth: string, a: number, b: number, sigma: number) =>
       `Forecast: ${model}, ${lead}. Truth: ${truth}. Calibration shipped to the Lambda: observed = ${a} + ${b} × forecast, σ = ${sigma} °C.`,
     biasText: (bias: string, mae: number) => `Raw forecast bias ${bias} °C; mean absolute error ${mae} °C.`,
+    robustness: "Robustness",
+    robustnessText:
+      "The backtest reproduces exactly from a fresh download of all the data. Redrawing whole weeks 2,000 times, Paala beats the raw rule in 98% of draws, " +
+      "but the size of the lead (0.03 to 0.24) is uncertain. The lead rests on two stations: Paala wins at 3 of 21 (Churu, Amritsar, Hisar), ties at 16 and trails at 2. " +
+      "Calibrated on one winter and tested on the other, it wins on 2024-25 but loses slightly on February 2024, which had only 11 cold nights.",
+    robustnessLink: "All robustness checks",
     limits: "Limits",
     limitsText: (n: number) =>
       `${n} cold nights in two partial winters is a small sample. Station minimums are a proxy for frost on a field. ` +
@@ -341,6 +347,12 @@ const hi: Dict = {
     methodText: (model: string, lead: string, truth: string, a: number, b: number, sigma: number) =>
       `पूर्वानुमान: ${model}, ${lead}। असली तापमान: ${truth}। Lambda में भेजा गया कैलिब्रेशन: असली = ${a} + ${b} × पूर्वानुमान, σ = ${sigma} °C।`,
     biasText: (bias: string, mae: number) => `सीधे पूर्वानुमान का झुकाव ${bias} °C; औसत अंतर ${mae} °C।`,
+    robustness: "नतीजे कितने पक्के",
+    robustnessText:
+      "सारा डेटा दोबारा डाउनलोड करके चलाने पर बैकटेस्ट हूबहू वही नतीजे देता है। पूरे-पूरे हफ़्ते 2,000 बार दोबारा चुनने पर 98% बार पाला सीधे नियम से बेहतर रहा, " +
+      "पर बढ़त कितनी है (0.03 से 0.24), यह पक्का नहीं। यह बढ़त दो केंद्रों से आती है: 21 में से 3 केंद्रों (चूरू, अमृतसर, हिसार) पर पाला आगे है, 16 पर बराबर और 2 पर पीछे। " +
+      "एक सर्दी पर कैलिब्रेट करके दूसरी पर परखने पर 2024-25 में पाला जीतता है, पर फ़रवरी 2024 में, जहाँ सिर्फ़ 11 ठंडी रातें थीं, थोड़ा पीछे रहता है।",
+    robustnessLink: "सारी जाँचें (अंग्रेज़ी में)",
     limits: "सीमाएँ",
     limitsText: (n: number) =>
       `दो अधूरी सर्दियों में ${n} ठंडी रातें छोटा नमूना है। केंद्र का न्यूनतम तापमान खेत के पाले का सिर्फ़ अंदाज़ा है। ` +

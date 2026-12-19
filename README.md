@@ -24,7 +24,7 @@ Farmers get district-level cold-wave warnings that say nothing about *their* cro
 
 We replayed every Dec–Feb night available (Feb 2024 and winter 2024-25) at 21 plains weather stations in Rajasthan, Punjab, Haryana and west UP. The forecast was the one issued the day before. Every night was judged by a calibration that had never seen that week (leave-one-week-out). A cold night = a station minimum of 4 °C or below. Stations sit in towns, and open fields run 2–4 °C colder, so that is a ground-frost night in the fields.
 
-At C/L = 0.3, against the obvious rule "alert when the forecast minimum is below 4 °C":
+At C/L = 0.3, against the obvious rule "alert when the forecast minimum is below 4 °C" (all stations and both winters pooled):
 
 | | Paala | Raw-forecast rule |
 |---|---|---|
@@ -35,8 +35,14 @@ At C/L = 0.3, against the obvious rule "alert when the forecast minimum is below
 
 - **Value:** Paala is worth more than the raw rule at every cost ratio from 0.05 to 0.45 (0.38 vs 0.08 at C/L 0.1). Where protection is expensive, it stays silent, while the raw rule keeps alerting and loses farmers money (−0.37 at C/L 0.9).
 - **Honesty:** Brier skill over climatology is 0.20. Nights it called 20–30% turned cold 29% of the time.
+- **Robustness** ([`science/output/robustness.md`](science/output/robustness.md)):
+  - The backtest reproduces exactly from a fresh download of all the data.
+  - Redrawing whole weeks 2,000 times, Paala's value beats the rule's in 98% of draws. The direction is well supported; the size of the lead (0.03 to 0.24 in the middle 90%) is not.
+  - **The lead rests on two stations.** Paala beats the rule at 3 of 21 stations (Churu, Amritsar, Hisar), ties at 16 and trails at 2. Without Churu and Amritsar its value is 0.01 against 0.00.
+  - Calibrated on Feb 2024 alone, it wins on winter 2024-25 (0.22 against 0.08). The other way round it loses slightly on Feb 2024 (−0.05 against −0.03, 11 cold nights), where both do worse than never irrigating.
+  - What the gain is: at C/L 0.3, Paala amounts to alerting when the forecast is below about 4.9 °C instead of 4.0 °C. It picks that cut-off from forecast error and cost; it does not see cold nights the forecast missed.
 - **Limits:**
-  - 59 cold nights is a small sample.
+  - 59 cold nights is a small sample, and 32 of them fell in just two weeks.
   - Station minimums are only a proxy for leaf frost.
   - Below 3 °C the plains stations had too few nights to score.
 
@@ -174,3 +180,4 @@ Deliberately not used:
 _Filled in with links to each person's PRs before submission._
 
 - Chandan Kumar ([@chandankr205](https://github.com/chandankr205)): Join page with WhatsApp QR code, phone layout, Hindi / English switch, screenshots (built with Claude Code).
+- Satya ([@SATYA-png400](https://github.com/SATYA-png400)): reproduced the backtest from a fresh download, robustness checks (season split, week bootstrap, per station), published sources for the crop danger temperatures (built with Claude Code).
