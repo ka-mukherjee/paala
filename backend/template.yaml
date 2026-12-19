@@ -12,6 +12,25 @@ Parameters:
     Default: twilio
     AllowedValues: [twilio, meta]
     Description: twilio = Twilio WhatsApp sandbox (demo); meta = WhatsApp Cloud API (needs business verification)
+  AlertSchedule:
+    Type: String
+    Default: ENABLED
+    AllowedValues: [ENABLED, DISABLED]
+    Description: Run the 2:30 PM alert, 5 PM re-check and 7:30 AM morning check (IST). DISABLED while testing.
+  PollyVoice:
+    Type: String
+    Default: Kajal
+    Description: Hindi (hi-IN) Polly voice. Kajal needs the neural engine; Aditi is the standard-engine fallback.
+  AlertEmail:
+    Type: String
+    Default: ""
+    Description: Optional. Gets an email when the nightly run errors or spend passes 80% of MonthlyBudgetUsd.
+  MonthlyBudgetUsd:
+    Type: Number
+    Default: 10
+
+Conditions:
+  HasAlertEmail: !Not [!Equals [!Ref AlertEmail, ""]]
 
 Globals:
   Function:
@@ -26,9 +45,27 @@ Globals:
         SSM_PREFIX: /paala/whatsapp
         GRAPH_API_VERSION: !Ref GraphApiVersion
         MESSAGING_PROVIDER: !Ref MessagingProvider
+  HttpApi:
+    CorsConfiguration:
+      AllowOrigins: ["*"]
+      AllowMethods: [GET]
 
 Resources:
   # ---------- Storage ----------
+  VoiceBucket:
+    Type: AWS::S3::Bucket
+    Properties:
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        BlockPublicPolicy: true
+        IgnorePublicAcls: true
+        RestrictPublicBuckets: true
+      LifecycleConfiguration:
+        Rules:
+          - Id: expire-voice-notes
+            Status: Enabled
+            ExpirationInDays: 7
+
   FarmersTable:
     Type: AWS::DynamoDB::Table
     Properties:
@@ -36,8 +73,14 @@ Resources:
       BillingMode: PAY_PER_REQUEST
       AttributeDefinitions:
         - { AttributeName: farmerId, AttributeType: S }
+        - { AttributeName: phone, AttributeType: S }
       KeySchema:
         - { AttributeName: farmerId, KeyType: HASH }
+      GlobalSecondaryIndexes:
+        - IndexName: byPhone  # the webhook finds a farmer from the WhatsApp sender
+          KeySchema:
+            - { AttributeName: phone, KeyType: HASH }
+          Projection: { ProjectionType: ALL }
 
   FieldsTable:
     Type: AWS::DynamoDB::Table
@@ -65,6 +108,7 @@ Resources:
       AttributeDefinitions:
         - { AttributeName: fieldId, AttributeType: S }
         - { AttributeName: nightDate, AttributeType: S }
+        - { AttributeName: messageId, AttributeType: S }
       KeySchema:
         - { AttributeName: fieldId, KeyType: HASH }
         - { AttributeName: nightDate, KeyType: RANGE }
@@ -73,6 +117,10 @@ Resources:
           KeySchema:
             - { AttributeName: nightDate, KeyType: HASH }
           Projection: { ProjectionType: ALL }
+        - IndexName: byMessage  # delivery receipts find the decision that sent the message
+          KeySchema:
+            - { AttributeName: messageId, KeyType: HASH }
+          Projection: { ProjectionType: INCLUDE, NonKeyAttributes: [delivery] }
 
   # Raw inbound WhatsApp events, keyed for de-duplication (Meta can deliver twice)
   InboxTable:
@@ -96,11 +144,65 @@ Resources:
       Runtime: python3.13
       Handler: app.handler
       CodeUri: src/notify/
+      Timeout: 300  # one forecast fetch per cell, then text + Polly + voice note per alerted field
+      Environment:
+        Variables:
+          VOICE_BUCKET: !Ref VoiceBucket
+          POLLY_VOICE: !Ref PollyVoice
       Policies:
-        - DynamoDBReadPolicy: { TableName: !Ref FarmersTable }
+        - DynamoDBCrudPolicy: { TableName: !Ref FarmersTable }  # records which question a reply answers
         - DynamoDBReadPolicy: { TableName: !Ref FieldsTable }
         - DynamoDBCrudPolicy: { TableName: !Ref DecisionsTable }
         - SSMParameterReadPolicy: { ParameterName: paala/whatsapp/* }
+        - S3CrudPolicy: { BucketName: !Ref VoiceBucket }
+        - Statement:
+            - Effect: Allow
+              Action: polly:SynthesizeSpeech
+              Resource: "*"
+      Events:
+        Afternoon:
+          Type: ScheduleV2
+          Properties:
+            Description: Tonight's frost decision and alerts, before sunset
+            ScheduleExpression: "cron(30 14 * * ? *)"
+            ScheduleExpressionTimezone: Asia/Kolkata
+            State: !Ref AlertSchedule
+            Input: "{}"
+        Evening:
+          Type: ScheduleV2
+          Properties:
+            Description: Re-check with the newer forecast; at most one update or all-clear per field
+            ScheduleExpression: "cron(0 17 * * ? *)"
+            ScheduleExpressionTimezone: Asia/Kolkata
+            State: !Ref AlertSchedule
+            Input: '{"recheck": true}'
+        Morning:
+          Type: ScheduleV2
+          Properties:
+            Description: Ask alerted and near-miss farmers whether frost came; replies become labels
+            ScheduleExpression: "cron(30 7 * * ? *)"
+            ScheduleExpressionTimezone: Asia/Kolkata
+            State: !Ref AlertSchedule
+            Input: '{"morning": true}'
+
+  ApiFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      FunctionName: !Sub "${AWS::StackName}-api"
+      Runtime: python3.13
+      Handler: app.handler
+      CodeUri: src/api/
+      Timeout: 15
+      Policies:
+        - DynamoDBReadPolicy: { TableName: !Ref DecisionsTable }
+        - DynamoDBReadPolicy: { TableName: !Ref FieldsTable }
+      Events:
+        Decisions:
+          Type: HttpApi
+          Properties: { Path: /decisions, Method: GET }
+        Summary:
+          Type: HttpApi
+          Properties: { Path: /summary, Method: GET }
 
   WebhookFunction:
     Type: AWS::Serverless::Function
@@ -111,6 +213,9 @@ Resources:
       CodeUri: src/webhook/
       Policies:
         - DynamoDBCrudPolicy: { TableName: !Ref InboxTable }
+        - DynamoDBCrudPolicy: { TableName: !Ref FarmersTable }
+        - DynamoDBCrudPolicy: { TableName: !Ref FieldsTable }
+        - DynamoDBCrudPolicy: { TableName: !Ref DecisionsTable }
         - SSMParameterReadPolicy: { ParameterName: paala/whatsapp/* }
       Events:
         Verify:
@@ -128,6 +233,52 @@ Resources:
         EntryPoints: [index.ts]
         External: ["@aws-sdk/*"]
 
+  # ---------- Map, monitoring, cost guard ----------
+  MapKey:
+    Type: AWS::Location::APIKey
+    Properties:
+      KeyName: !Sub "${AWS::StackName}-map"
+      Description: Read-only Amazon Location map tiles for the dashboard
+      NoExpiry: true
+      Restrictions:
+        AllowActions: ["geo-maps:*"]
+        AllowResources: [!Sub "arn:aws:geo-maps:${AWS::Region}::provider/default"]
+
+  OpsTopic:
+    Type: AWS::SNS::Topic
+    Condition: HasAlertEmail
+    Properties:
+      Subscription:
+        - { Protocol: email, Endpoint: !Ref AlertEmail }
+
+  NotifyErrorsAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Condition: HasAlertEmail
+    Properties:
+      AlarmDescription: The nightly frost run failed; farmers may not have been alerted
+      Namespace: AWS/Lambda
+      MetricName: Errors
+      Dimensions: [{ Name: FunctionName, Value: !Ref NotifyFunction }]
+      Statistic: Sum
+      Period: 3600
+      EvaluationPeriods: 1
+      Threshold: 1
+      ComparisonOperator: GreaterThanOrEqualToThreshold
+      TreatMissingData: notBreaching
+      AlarmActions: [!Ref OpsTopic]
+
+  MonthlyBudget:
+    Type: AWS::Budgets::Budget
+    Condition: HasAlertEmail
+    Properties:
+      Budget:
+        BudgetType: COST
+        TimeUnit: MONTHLY
+        BudgetLimit: { Amount: !Ref MonthlyBudgetUsd, Unit: USD }
+      NotificationsWithSubscribers:
+        - Notification: { NotificationType: ACTUAL, ComparisonOperator: GREATER_THAN, Threshold: 80 }
+          Subscribers: [{ SubscriptionType: EMAIL, Address: !Ref AlertEmail }]
+
 Outputs:
   WebhookUrl:
     Description: >-
@@ -136,3 +287,11 @@ Outputs:
     Value: !Sub "https://${ServerlessHttpApi}.execute-api.${AWS::Region}.amazonaws.com/webhook"
   NotifyFunctionName:
     Value: !Ref NotifyFunction
+  ApiUrl:
+    Description: Set as NEXT_PUBLIC_API_URL for the dashboard (Amplify environment variable)
+    Value: !Sub "https://${ServerlessHttpApi}.execute-api.${AWS::Region}.amazonaws.com"
+  MapKeyName:
+    Description: >-
+      Read its value with: aws location describe-key --key-name <this> --query Key --output text;
+      set it as NEXT_PUBLIC_LOCATION_KEY for the dashboard
+    Value: !Ref MapKey

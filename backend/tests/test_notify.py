@@ -14,6 +14,7 @@ from botocore.exceptions import ClientError  # noqa: E402
 
 import app  # noqa: E402
 import forecast  # noqa: E402
+import voice  # noqa: E402
 import whatsapp  # noqa: E402
 
 
@@ -33,9 +34,25 @@ def test_night_minimums_uses_only_tonights_window():
 
 
 # ---------- scoring and decision ----------
-def test_frost_probability_counts_members_below():
-    p, below = app.frost_probability([1.0, 1.5, 2.5, 3.0], threshold=2.0)
+def test_ensemble_fraction_counts_members_below():
+    p, below = app.ensemble_fraction([1.0, 1.5, 2.5, 3.0], threshold=2.0)
     assert (p, below) == (0.5, 2)
+
+
+def test_score_field_uses_crop_stage_and_calibration(monkeypatch):
+    monkeypatch.setattr(app, "CALIBRATION", {"a": 0.0, "b": 1.0, "sigma": 1.0})
+    field = {"fieldId": "f_0001", "crop": "mustard", "sowingDate": "2026-10-20", "costRatio": 0.3}
+    cold = app.score_field(field, [2.5, 3.0, 3.5], date(2026, 12, 19))  # flowering: danger at 3 deg C
+    warm = app.score_field(field, [8.5, 9.0, 9.5], date(2026, 12, 19))
+    assert cold["stage"] == "flowering" and cold["threshold"] == 3.0 and cold["daysAfterSowing"] == 60
+    assert cold["pFrost"] == pytest.approx(0.5, abs=0.01) and cold["action"] == "ALERT"
+    assert warm["pFrost"] < 0.001 and warm["action"] == "QUIET"
+    assert cold["membersTotal"] == 3 and cold["pEnsemble"] == pytest.approx(1 / 3)
+
+
+def test_dynamo_conversion_drops_none_and_uses_decimal():
+    out = app._to_dynamo({"pFrost": 0.12345, "daysAfterSowing": None, "stage": "flowering", "membersBelow": 3})
+    assert out == {"pFrost": app.Decimal("0.123"), "stage": "flowering", "membersBelow": 3}
 
 
 @pytest.mark.parametrize("p,ratio,expected", [(0.30, 0.3, "ALERT"), (0.29, 0.3, "QUIET"), (0.9, 0.5, "ALERT")])
@@ -144,3 +161,160 @@ def test_unknown_provider_is_rejected(monkeypatch):
     monkeypatch.setenv("MESSAGING_PROVIDER", "sms")
     with pytest.raises(whatsapp.SendError):
         whatsapp.send_text("919876543210", "hi")
+
+
+# ---------- voice note ----------
+def test_twilio_audio_sends_media_url_without_body(monkeypatch):
+    monkeypatch.setenv("MESSAGING_PROVIDER", "twilio")
+    monkeypatch.setattr(whatsapp, "_cache", {
+        "twilio-account-sid": "AC123", "twilio-auth-token": "tok", "twilio-from": "+17372508034"})
+    sent = _capture_sends(monkeypatch, {"sid": "SM2"})
+
+    assert whatsapp.send_audio("919876543210", "https://bucket.s3/v.mp3?sig=1") == "SM2"
+    form = urllib.parse.parse_qs(sent[0].data.decode())
+    assert form["MediaUrl"] == ["https://bucket.s3/v.mp3?sig=1"] and "Body" not in form
+
+
+def test_meta_audio_uses_link(monkeypatch):
+    monkeypatch.delenv("MESSAGING_PROVIDER", raising=False)
+    monkeypatch.setattr(whatsapp, "_cache", {"phone-number-id": "123", "token": "t"})
+    sent = _capture_sends(monkeypatch, {"messages": [{"id": "wamid.2"}]})
+
+    whatsapp.send_audio("919876543210", "https://x/v.mp3")
+    body = json.loads(sent[0].data)
+    assert body["type"] == "audio" and body["audio"] == {"link": "https://x/v.mp3"}
+
+
+@pytest.mark.parametrize("action,lead", [("ALERT", "पाला चेतावनी"), ("UPDATE", "पाला अपडेट"),
+                                         ("ALL_CLEAR", "पाला अपडेट")])
+def test_voice_script_is_spoken_style(action, lead):
+    text = voice.script(action, 0.42)
+    assert text.startswith(lead) and "42 प्रतिशत" in text and "=" not in text
+
+
+def test_failed_voice_note_does_not_fail_the_alert(monkeypatch):
+    texts = []
+    monkeypatch.setattr(whatsapp, "send_text", lambda to, body: texts.append(body) or "SM1")
+
+    def polly_down(text, key):
+        raise ClientError({"Error": {"Code": "ServiceUnavailable", "Message": "down"}}, "SynthesizeSpeech")
+
+    monkeypatch.setattr(voice, "synthesize", polly_down)
+    sent = app.send_alert("919876543210", "ALERT", 0.7, 1.2, "voice/k.mp3")
+    assert sent["messageId"] == "SM1" and "down" in sent["voiceError"] and len(texts) == 1
+
+
+def test_quiet_test_message_has_no_voice(monkeypatch):
+    monkeypatch.setattr(whatsapp, "send_text", lambda to, body: "SM1")
+    monkeypatch.setattr(voice, "synthesize", lambda *_: pytest.fail("no voice for QUIET"))
+    assert app.send_alert("919876543210", "QUIET", 0.1, 5.0, "voice/k.mp3") == {"messageId": "SM1"}
+
+
+# ---------- 5 PM re-check ----------
+@pytest.mark.parametrize("first,p,expected", [
+    ("QUIET", 0.40, "UPDATE"),      # clearly above C/L now
+    ("QUIET", 0.30, None),          # just above C/L: inside the band, stay quiet
+    ("ALERT", 0.22, None),          # just below C/L: don't cancel an alert on a small dip
+    ("ALERT", 0.05, "ALL_CLEAR"),   # risk has clearly gone
+    ("ALERT", 0.90, None),          # still frost: the 2:30 alert stands, no repeat
+    ("QUIET", 0.02, None),
+])
+def test_recheck_hysteresis(first, p, expected):
+    assert app.recheck_action(first, p, 0.25) == expected
+
+
+class FakeDecisions:
+    """One decision item; update_item understands just enough SET syntax for app.py's updates."""
+
+    def __init__(self, item):
+        self.item = dict(item)
+
+    def update_item(self, Key, UpdateExpression, ExpressionAttributeValues,
+                    ConditionExpression=None, ExpressionAttributeNames=None):
+        names = ExpressionAttributeNames or {}
+        if ConditionExpression == "attribute_not_exists(recheckAt)" and "recheckAt" in self.item:
+            raise _CCF()
+        old = dict(self.item)  # DynamoDB reads every right-hand side from the item before the update
+        for part in UpdateExpression.removeprefix("SET ").split(", "):
+            lhs, rhs = part.split(" = ")
+            self.item[names.get(lhs, lhs)] = (ExpressionAttributeValues[rhs] if rhs.startswith(":")
+                                              else old.get(names.get(rhs, rhs)))
+
+
+_TONIGHT = {"fieldId": "f_0001", "nightDate": "2026-12-19", "pFrost": 0.6, "tminForecast": 1.1,
+            "costRatio": 0.25}
+
+
+def test_recheck_sends_one_update_per_night(monkeypatch):
+    table = FakeDecisions({**_TONIGHT, "action": "QUIET", "pFrost": 0.1})
+    monkeypatch.setattr(app, "recheck_action", lambda first, p, ratio: "UPDATE")
+    monkeypatch.setattr(app, "send_alert", lambda *a: {"messageId": "SM9"})
+
+    first = app.recheck_field(table, dict(table.item), _TONIGHT, "919876543210")
+    again = app.recheck_field(table, dict(table.item), _TONIGHT, "919876543210")
+
+    assert first["recheck"] == "UPDATE" and again == {"skipped": "already re-checked tonight"}
+    assert table.item["action"] == "UPDATE" and table.item["firstAction"] == "QUIET"
+    assert table.item["recheckMessageId"] == "SM9" and table.item["recheckDelivery"] == "sent"
+    assert "messageId" not in table.item  # the 5 PM send never overwrites the 2:30 message's fields
+
+
+class FakeNightTable:
+    """Decisions table for the morning check: byNight query + conditional update."""
+
+    def __init__(self, items):
+        self.items = items
+        self.asked = set()
+
+    def query(self, **_):
+        return {"Items": self.items}
+
+    def update_item(self, Key, ConditionExpression=None, **_):
+        k = (Key["fieldId"], Key["nightDate"])
+        if ConditionExpression and k in self.asked:
+            raise _CCF()
+        self.asked.add(k)
+
+
+class FakeFarmers:
+    def __init__(self, farmers):
+        self.farmers = farmers
+        self.awaiting = {}
+
+    def scan(self, **_):
+        return {"Items": self.farmers}
+
+    def update_item(self, Key, ExpressionAttributeValues, **_):
+        self.awaiting[Key["farmerId"]] = ExpressionAttributeValues[":a"]
+
+
+def test_morning_asks_alerted_and_near_miss_fields_once(monkeypatch):
+    night = "2026-12-18"
+    decisions = FakeNightTable([
+        {"fieldId": "f1", "nightDate": night, "farmerId": "a", "pFrost": 0.6, "delivery": "sent"},
+        {"fieldId": "f2", "nightDate": night, "farmerId": "b", "pFrost": 0.15},   # near miss
+        {"fieldId": "f3", "nightDate": night, "farmerId": "c", "pFrost": 0.01},   # clearly safe
+        {"fieldId": "f4", "nightDate": night, "farmerId": "d", "pFrost": 0.9},    # opted out
+    ])
+    farmers = FakeFarmers([{"farmerId": x, "phone": f"91987654321{i}"} for i, x in enumerate("abc")]
+                          + [{"farmerId": "d", "phone": "919876543219", "optedOut": True}])
+    tables = {"decisions": decisions, "farmers": farmers}
+    monkeypatch.setenv("DECISIONS_TABLE", "decisions")
+    monkeypatch.setenv("FARMERS_TABLE", "farmers")
+    monkeypatch.setattr(app._ddb, "Table", lambda name: tables[name])
+    texts = []
+    monkeypatch.setattr(whatsapp, "send_text", lambda to, body: texts.append(to) or "SM")
+
+    first = app.morning_check(date(2026, 12, 18))
+    again = app.morning_check(date(2026, 12, 18))
+    assert first["asked"] == ["f1", "f2"] and again["asked"] == []
+    assert len(texts) == 2 and farmers.awaiting["a"]["kind"] == "morning"
+
+
+def test_recheck_with_nothing_to_say_records_but_sends_nothing(monkeypatch):
+    table = FakeDecisions({**_TONIGHT, "action": "ALERT"})
+    monkeypatch.setattr(app, "recheck_action", lambda first, p, ratio: None)
+    monkeypatch.setattr(app, "send_alert", lambda *a: pytest.fail("nothing to send"))
+
+    assert app.recheck_field(table, dict(table.item), _TONIGHT, "919876543210") == {"recheck": None}
+    assert table.item["action"] == "ALERT" and table.item["recheckPFrost"] == 0.6

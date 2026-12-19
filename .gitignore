@@ -34,3 +34,6 @@ Thumbs.db
 
 # Demo seed with real phone numbers
 backend/seed/*.local.json
+
+# Rendered voice samples (backend/scripts/voice_sample.py)
+*.mp3
