@@ -1,0 +1,725 @@
+{
+  "threshold": 4.0,
+  "costRatio": 0.3,
+  "headline": {
+    "pairs": 2377,
+    "coldNights": 59,
+    "paalaValue": 0.1768,
+    "ruleValue": 0.063,
+    "equivalentCutoff": 4.8597
+  },
+  "seasonSplit": [
+    {
+      "fitOn": "2023-24",
+      "fitPairs": 542,
+      "calibration": {
+        "a": 0.819,
+        "b": 0.923,
+        "sigma": 1.871
+      },
+      "scoredOn": "2024-25",
+      "pairs": 1835,
+      "coldNights": 48,
+      "paala": {
+        "hits": 12,
+        "misses": 36,
+        "falseAlarms": 3,
+        "quiet": 1784,
+        "hitRate": 0.25,
+        "falseAlarmRatio": 0.2,
+        "brier": 0.0194,
+        "value": 0.2232
+      },
+      "baseline": {
+        "hits": 4,
+        "misses": 44,
+        "falseAlarms": 0,
+        "quiet": 1787,
+        "hitRate": 0.0833,
+        "falseAlarmRatio": 0.0,
+        "brier": 0.024,
+        "value": 0.0833
+      }
+    },
+    {
+      "fitOn": "2024-25",
+      "fitPairs": 1835,
+      "calibration": {
+        "a": 0.248,
+        "b": 0.945,
+        "sigma": 1.725
+      },
+      "scoredOn": "2023-24",
+      "pairs": 542,
+      "coldNights": 11,
+      "paala": {
+        "hits": 2,
+        "misses": 9,
+        "falseAlarms": 6,
+        "quiet": 525,
+        "hitRate": 0.1818,
+        "falseAlarmRatio": 0.75,
+        "brier": 0.0201,
+        "value": -0.0519
+      },
+      "baseline": {
+        "hits": 1,
+        "misses": 10,
+        "falseAlarms": 3,
+        "quiet": 528,
+        "hitRate": 0.0909,
+        "falseAlarmRatio": 0.75,
+        "brier": 0.024,
+        "value": -0.026
+      }
+    }
+  ],
+  "weekBootstrap": {
+    "resamples": 2000,
+    "seed": 2026,
+    "weeks": 17,
+    "weeksWithColdNights": 13,
+    "coldNightsInTopTwoWeeks": 32,
+    "value": {
+      "point": 0.1138,
+      "usable": 2000,
+      "p5": 0.0248,
+      "p50": 0.1109,
+      "p95": 0.2381
+    },
+    "hitRate": {
+      "point": 0.1864,
+      "usable": 2000,
+      "p5": 0.0769,
+      "p50": 0.1847,
+      "p95": 0.3256
+    },
+    "brierSkill": {
+      "point": 0.1988,
+      "usable": 2000,
+      "p5": 0.0474,
+      "p50": 0.1896,
+      "p95": 0.2856
+    },
+    "shareValueAhead": 0.978,
+    "shareValueTied": 0.0025
+  },
+  "perStation": {
+    "stations": [
+      {
+        "id": "42071099999",
+        "name": "Amritsar",
+        "pairs": 115,
+        "coldNights": 14,
+        "paala": {
+          "hits": 9,
+          "misses": 5,
+          "falseAlarms": 8,
+          "quiet": 93,
+          "hitRate": 0.6429,
+          "falseAlarmRatio": 0.4706,
+          "brier": 0.0757,
+          "value": 0.398
+        },
+        "baseline": {
+          "hits": 4,
+          "misses": 10,
+          "falseAlarms": 3,
+          "quiet": 98,
+          "hitRate": 0.2857,
+          "falseAlarmRatio": 0.4286,
+          "brier": 0.113,
+          "value": 0.1939
+        },
+        "saved": 2.0,
+        "verdict": "beats"
+      },
+      {
+        "id": "42099099999",
+        "name": "Ludhiana",
+        "pairs": 87,
+        "coldNights": 0,
+        "paala": {
+          "hits": 0,
+          "misses": 0,
+          "falseAlarms": 2,
+          "quiet": 85,
+          "hitRate": null,
+          "falseAlarmRatio": 1.0,
+          "brier": 0.0079,
+          "value": null
+        },
+        "baseline": {
+          "hits": 0,
+          "misses": 0,
+          "falseAlarms": 0,
+          "quiet": 87,
+          "hitRate": null,
+          "falseAlarmRatio": null,
+          "brier": 0.0,
+          "value": null
+        },
+        "saved": -0.6,
+        "verdict": "trails"
+      },
+      {
+        "id": "42101099999",
+        "name": "Patiala",
+        "pairs": 115,
+        "coldNights": 1,
+        "paala": {
+          "hits": 0,
+          "misses": 1,
+          "falseAlarms": 0,
+          "quiet": 114,
+          "hitRate": 0.0,
+          "falseAlarmRatio": null,
+          "brier": 0.0097,
+          "value": 0.0
+        },
+        "baseline": {
+          "hits": 0,
+          "misses": 1,
+          "falseAlarms": 0,
+          "quiet": 114,
+          "hitRate": 0.0,
+          "falseAlarmRatio": null,
+          "brier": 0.0087,
+          "value": 0.0
+        },
+        "saved": 0.0,
+        "verdict": "ties"
+      },
+      {
+        "id": "42103099999",
+        "name": "Ambala",
+        "pairs": 115,
+        "coldNights": 1,
+        "paala": {
+          "hits": 0,
+          "misses": 1,
+          "falseAlarms": 0,
+          "quiet": 114,
+          "hitRate": 0.0,
+          "falseAlarmRatio": null,
+          "brier": 0.0094,
+          "value": 0.0
+        },
+        "baseline": {
+          "hits": 0,
+          "misses": 1,
+          "falseAlarms": 0,
+          "quiet": 114,
+          "hitRate": 0.0,
+          "falseAlarmRatio": null,
+          "brier": 0.0087,
+          "value": 0.0
+        },
+        "saved": 0.0,
+        "verdict": "ties"
+      },
+      {
+        "id": "42105099999",
+        "name": "Chandigarh(Iafb)",
+        "pairs": 115,
+        "coldNights": 0,
+        "paala": {
+          "hits": 0,
+          "misses": 0,
+          "falseAlarms": 0,
+          "quiet": 115,
+          "hitRate": null,
+          "falseAlarmRatio": null,
+          "brier": 0.0012,
+          "value": null
+        },
+        "baseline": {
+          "hits": 0,
+          "misses": 0,
+          "falseAlarms": 0,
+          "quiet": 115,
+          "hitRate": null,
+          "falseAlarmRatio": null,
+          "brier": 0.0,
+          "value": null
+        },
+        "saved": 0.0,
+        "verdict": "ties"
+      },
+      {
+        "id": "42123099999",
+        "name": "Ganganagar",
+        "pairs": 115,
+        "coldNights": 1,
+        "paala": {
+          "hits": 0,
+          "misses": 1,
+          "falseAlarms": 0,
+          "quiet": 114,
+          "hitRate": 0.0,
+          "falseAlarmRatio": null,
+          "brier": 0.0129,
+          "value": 0.0
+        },
+        "baseline": {
+          "hits": 0,
+          "misses": 1,
+          "falseAlarms": 0,
+          "quiet": 114,
+          "hitRate": 0.0,
+          "falseAlarmRatio": null,
+          "brier": 0.0087,
+          "value": 0.0
+        },
+        "saved": 0.0,
+        "verdict": "ties"
+      },
+      {
+        "id": "42131099999",
+        "name": "Hisar",
+        "pairs": 115,
+        "coldNights": 13,
+        "paala": {
+          "hits": 2,
+          "misses": 11,
+          "falseAlarms": 0,
+          "quiet": 102,
+          "hitRate": 0.1538,
+          "falseAlarmRatio": 0.0,
+          "brier": 0.0871,
+          "value": 0.1538
+        },
+        "baseline": {
+          "hits": 0,
+          "misses": 13,
+          "falseAlarms": 0,
+          "quiet": 102,
+          "hitRate": 0.0,
+          "falseAlarmRatio": null,
+          "brier": 0.113,
+          "value": 0.0
+        },
+        "saved": 1.4,
+        "verdict": "beats"
+      },
+      {
+        "id": "42139099999",
+        "name": "Meerut",
+        "pairs": 112,
+        "coldNights": 0,
+        "paala": {
+          "hits": 0,
+          "misses": 0,
+          "falseAlarms": 0,
+          "quiet": 112,
+          "hitRate": null,
+          "falseAlarmRatio": null,
+          "brier": 0.0009,
+          "value": null
+        },
+        "baseline": {
+          "hits": 0,
+          "misses": 0,
+          "falseAlarms": 0,
+          "quiet": 112,
+          "hitRate": null,
+          "falseAlarmRatio": null,
+          "brier": 0.0,
+          "value": null
+        },
+        "saved": 0.0,
+        "verdict": "ties"
+      },
+      {
+        "id": "42148099999",
+        "name": "Pantnagar",
+        "pairs": 112,
+        "coldNights": 14,
+        "paala": {
+          "hits": 0,
+          "misses": 14,
+          "falseAlarms": 0,
+          "quiet": 98,
+          "hitRate": 0.0,
+          "falseAlarmRatio": null,
+          "brier": 0.1118,
+          "value": 0.0
+        },
+        "baseline": {
+          "hits": 0,
+          "misses": 14,
+          "falseAlarms": 0,
+          "quiet": 98,
+          "hitRate": 0.0,
+          "falseAlarmRatio": null,
+          "brier": 0.125,
+          "value": 0.0
+        },
+        "saved": 0.0,
+        "verdict": "ties"
+      },
+      {
+        "id": "42165099999",
+        "name": "Bikaner",
+        "pairs": 115,
+        "coldNights": 1,
+        "paala": {
+          "hits": 0,
+          "misses": 1,
+          "falseAlarms": 0,
+          "quiet": 114,
+          "hitRate": 0.0,
+          "falseAlarmRatio": null,
+          "brier": 0.0104,
+          "value": 0.0
+        },
+        "baseline": {
+          "hits": 0,
+          "misses": 1,
+          "falseAlarms": 0,
+          "quiet": 114,
+          "hitRate": 0.0,
+          "falseAlarmRatio": null,
+          "brier": 0.0087,
+          "value": 0.0
+        },
+        "saved": 0.0,
+        "verdict": "ties"
+      },
+      {
+        "id": "42170099999",
+        "name": "Churu",
+        "pairs": 115,
+        "coldNights": 14,
+        "paala": {
+          "hits": 5,
+          "misses": 9,
+          "falseAlarms": 1,
+          "quiet": 100,
+          "hitRate": 0.3571,
+          "falseAlarmRatio": 0.1667,
+          "brier": 0.0703,
+          "value": 0.3265
+        },
+        "baseline": {
+          "hits": 1,
+          "misses": 13,
+          "falseAlarms": 0,
+          "quiet": 101,
+          "hitRate": 0.0714,
+          "falseAlarmRatio": 0.0,
+          "brier": 0.113,
+          "value": 0.0714
+        },
+        "saved": 2.5,
+        "verdict": "beats"
+      },
+      {
+        "id": "42181099999",
+        "name": "Indira Gandhi Intl",
+        "pairs": 115,
+        "coldNights": 0,
+        "paala": {
+          "hits": 0,
+          "misses": 0,
+          "falseAlarms": 2,
+          "quiet": 113,
+          "hitRate": null,
+          "falseAlarmRatio": 1.0,
+          "brier": 0.0062,
+          "value": null
+        },
+        "baseline": {
+          "hits": 0,
+          "misses": 0,
+          "falseAlarms": 0,
+          "quiet": 115,
+          "hitRate": null,
+          "falseAlarmRatio": null,
+          "brier": 0.0,
+          "value": null
+        },
+        "saved": -0.6,
+        "verdict": "trails"
+      },
+      {
+        "id": "42182099999",
+        "name": "Safdarjung",
+        "pairs": 115,
+        "coldNights": 0,
+        "paala": {
+          "hits": 0,
+          "misses": 0,
+          "falseAlarms": 0,
+          "quiet": 115,
+          "hitRate": null,
+          "falseAlarmRatio": null,
+          "brier": 0.0,
+          "value": null
+        },
+        "baseline": {
+          "hits": 0,
+          "misses": 0,
+          "falseAlarms": 0,
+          "quiet": 115,
+          "hitRate": null,
+          "falseAlarmRatio": null,
+          "brier": 0.0,
+          "value": null
+        },
+        "saved": 0.0,
+        "verdict": "ties"
+      },
+      {
+        "id": "42189099999",
+        "name": "Bareilly",
+        "pairs": 115,
+        "coldNights": 0,
+        "paala": {
+          "hits": 0,
+          "misses": 0,
+          "falseAlarms": 0,
+          "quiet": 115,
+          "hitRate": null,
+          "falseAlarmRatio": null,
+          "brier": 0.0007,
+          "value": null
+        },
+        "baseline": {
+          "hits": 0,
+          "misses": 0,
+          "falseAlarms": 0,
+          "quiet": 115,
+          "hitRate": null,
+          "falseAlarmRatio": null,
+          "brier": 0.0,
+          "value": null
+        },
+        "saved": 0.0,
+        "verdict": "ties"
+      },
+      {
+        "id": "42339099999",
+        "name": "Jodhpur",
+        "pairs": 115,
+        "coldNights": 0,
+        "paala": {
+          "hits": 0,
+          "misses": 0,
+          "falseAlarms": 0,
+          "quiet": 115,
+          "hitRate": null,
+          "falseAlarmRatio": null,
+          "brier": 0.0,
+          "value": null
+        },
+        "baseline": {
+          "hits": 0,
+          "misses": 0,
+          "falseAlarms": 0,
+          "quiet": 115,
+          "hitRate": null,
+          "falseAlarmRatio": null,
+          "brier": 0.0,
+          "value": null
+        },
+        "saved": 0.0,
+        "verdict": "ties"
+      },
+      {
+        "id": "42348099999",
+        "name": "Jaipur",
+        "pairs": 116,
+        "coldNights": 0,
+        "paala": {
+          "hits": 0,
+          "misses": 0,
+          "falseAlarms": 0,
+          "quiet": 116,
+          "hitRate": null,
+          "falseAlarmRatio": null,
+          "brier": 0.0006,
+          "value": null
+        },
+        "baseline": {
+          "hits": 0,
+          "misses": 0,
+          "falseAlarms": 0,
+          "quiet": 116,
+          "hitRate": null,
+          "falseAlarmRatio": null,
+          "brier": 0.0,
+          "value": null
+        },
+        "saved": 0.0,
+        "verdict": "ties"
+      },
+      {
+        "id": "42361099999",
+        "name": "Gwalior",
+        "pairs": 115,
+        "coldNights": 0,
+        "paala": {
+          "hits": 0,
+          "misses": 0,
+          "falseAlarms": 0,
+          "quiet": 115,
+          "hitRate": null,
+          "falseAlarmRatio": null,
+          "brier": 0.0002,
+          "value": null
+        },
+        "baseline": {
+          "hits": 0,
+          "misses": 0,
+          "falseAlarms": 0,
+          "quiet": 115,
+          "hitRate": null,
+          "falseAlarmRatio": null,
+          "brier": 0.0,
+          "value": null
+        },
+        "saved": 0.0,
+        "verdict": "ties"
+      },
+      {
+        "id": "42452099999",
+        "name": "Kota",
+        "pairs": 115,
+        "coldNights": 0,
+        "paala": {
+          "hits": 0,
+          "misses": 0,
+          "falseAlarms": 0,
+          "quiet": 115,
+          "hitRate": null,
+          "falseAlarmRatio": null,
+          "brier": 0.0003,
+          "value": null
+        },
+        "baseline": {
+          "hits": 0,
+          "misses": 0,
+          "falseAlarms": 0,
+          "quiet": 115,
+          "hitRate": null,
+          "falseAlarmRatio": null,
+          "brier": 0.0,
+          "value": null
+        },
+        "saved": 0.0,
+        "verdict": "ties"
+      },
+      {
+        "id": "42463099999",
+        "name": "Jhansi",
+        "pairs": 115,
+        "coldNights": 0,
+        "paala": {
+          "hits": 0,
+          "misses": 0,
+          "falseAlarms": 0,
+          "quiet": 115,
+          "hitRate": null,
+          "falseAlarmRatio": null,
+          "brier": 0.0002,
+          "value": null
+        },
+        "baseline": {
+          "hits": 0,
+          "misses": 0,
+          "falseAlarms": 0,
+          "quiet": 115,
+          "hitRate": null,
+          "falseAlarmRatio": null,
+          "brier": 0.0,
+          "value": null
+        },
+        "saved": 0.0,
+        "verdict": "ties"
+      },
+      {
+        "id": "42539099999",
+        "name": "Deesa",
+        "pairs": 115,
+        "coldNights": 0,
+        "paala": {
+          "hits": 0,
+          "misses": 0,
+          "falseAlarms": 0,
+          "quiet": 115,
+          "hitRate": null,
+          "falseAlarmRatio": null,
+          "brier": 0.0,
+          "value": null
+        },
+        "baseline": {
+          "hits": 0,
+          "misses": 0,
+          "falseAlarms": 0,
+          "quiet": 115,
+          "hitRate": null,
+          "falseAlarmRatio": null,
+          "brier": 0.0,
+          "value": null
+        },
+        "saved": 0.0,
+        "verdict": "ties"
+      },
+      {
+        "id": "42567099999",
+        "name": "Khajuraho",
+        "pairs": 110,
+        "coldNights": 0,
+        "paala": {
+          "hits": 0,
+          "misses": 0,
+          "falseAlarms": 0,
+          "quiet": 110,
+          "hitRate": null,
+          "falseAlarmRatio": null,
+          "brier": 0.0002,
+          "value": null
+        },
+        "baseline": {
+          "hits": 0,
+          "misses": 0,
+          "falseAlarms": 0,
+          "quiet": 110,
+          "hitRate": null,
+          "falseAlarmRatio": null,
+          "brier": 0.0,
+          "value": null
+        },
+        "saved": 0.0,
+        "verdict": "ties"
+      }
+    ],
+    "count": {
+      "beats": 3,
+      "ties": 16,
+      "trails": 2
+    },
+    "saved": 4.7,
+    "top": [
+      {
+        "name": "Churu",
+        "saved": 2.5
+      },
+      {
+        "name": "Amritsar",
+        "saved": 2.0
+      }
+    ],
+    "withoutTopOne": {
+      "paala": 0.1302,
+      "baseline": 0.0603,
+      "coldNights": 45
+    },
+    "withoutTopTwo": {
+      "paala": 0.0092,
+      "baseline": 0.0,
+      "coldNights": 31
+    }
+  }
+}
