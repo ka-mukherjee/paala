@@ -1,0 +1,10 @@
+{
+  "a": 0.338,
+  "b": 0.944,
+  "sigma": 1.765,
+  "fittedOn": "2024-02-04..2025-02-28 (Dec-Feb)",
+  "pairs": 2377,
+  "stations": 21,
+  "model": "ecmwf_ifs025",
+  "generatedAt": "2026-12-19T21:13:32+05:30"
+}
