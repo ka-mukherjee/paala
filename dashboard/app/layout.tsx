@@ -13,10 +13,11 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     <html lang="en">
       <body className="min-h-screen bg-slate-50 text-slate-900 antialiased dark:bg-neutral-950 dark:text-slate-100">
         <nav className="border-b border-slate-200 bg-white dark:border-slate-800 dark:bg-neutral-900">
-          <div className="mx-auto flex max-w-6xl items-center gap-6 px-6 py-3">
+          <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-6 gap-y-2 px-6 py-3">
             <Link href="/" className="font-bold">Paala <span lang="hi">पाला</span></Link>
             <Link href="/" className="text-sm text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white">Tonight</Link>
             <Link href="/backtest" className="text-sm text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white">Does it work?</Link>
+            <Link href="/join" className="text-sm text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white">Join</Link>
           </div>
         </nav>
         {children}
