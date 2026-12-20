@@ -185,7 +185,6 @@ Steps 2 and 3 need WhatsApp delivery, which isn't live on our accounts (see [Wha
 
 ## Who built what
 
-_Filled in with links to each person's PRs before submission._
-
+- Krishnarjun Mukherjee ([@ka-mukherjee](https://github.com/ka-mukherjee)): AWS backend (SAM stack, notify / webhook / API Lambdas, schedules, Polly voice notes, Twilio and Meta WhatsApp providers), the station backtest and forecast calibration, the first dashboard (risk map, decision explainer, backtest page), deployment to AWS and Amplify, README (built with Claude Code).
 - Chandan Kumar ([@chandankr205](https://github.com/chandankr205)): Join page with WhatsApp QR code, phone layout, Hindi / English switch, screenshots (built with Claude Code).
 - Satya ([@SATYA-png400](https://github.com/SATYA-png400)): reproduced the backtest from a fresh download, robustness checks (season split, week bootstrap, per station), published sources for the crop danger temperatures (built with Claude Code).
